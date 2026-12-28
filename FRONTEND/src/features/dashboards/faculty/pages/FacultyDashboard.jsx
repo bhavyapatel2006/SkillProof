@@ -2,22 +2,14 @@
 import { useState } from 'react'
 
 const SKILLS = [
-  'C Programming',
-  'C++ Programming',
-  'Java Programming',
-  'Python Programming',
-  'JavaScript',
-  'HTML & CSS',
+  'Programming',
   'Web Development',
-  'SQL & Databases',
-  'Cyber Security',
-  'Data Structures'
+  'Data Analysis'
 ]
 
 const TASK_TYPES = [
   'Coding Task',
   'Debugging Task',
-  'Command-Line Task',
   'Web Development Task',
   'SQL Task',
   'Practical Analysis Task'
@@ -28,7 +20,7 @@ const DIFFICULTIES = ['Easy', 'Medium', 'Hard']
 const createTask = () => ({
   id: Date.now() + Math.random(),
   title: '',
-  skill: 'Python Programming',
+  skill: 'Programming',
   type: 'Coding Task',
   difficulty: 'Easy',
   instructions: '',
@@ -42,7 +34,7 @@ const createTask = () => ({
 const initialForm = {
   title: '',
   description: '',
-  skills: ['Python Programming'],
+  skills: ['Programming'],
   duration: 30,
   maxWarnings: 3,
   autoSubmitOnViolation: false
@@ -93,6 +85,7 @@ function FacultyDashboard() {
     }
 
     setTasks(previous => previous.filter(task => task.id !== taskId))
+    setMessage('')
   }
 
   const resetBuilder = () => {
@@ -104,12 +97,24 @@ function FacultyDashboard() {
 
   const validateAssessment = () => {
     if (!form.title.trim()) return 'Enter an assessment title.'
-    if (form.skills.length === 0) return 'Select at least one skill.'
-    if (!Number(form.duration) || Number(form.duration) < 1) {
+
+    if (form.skills.length === 0) {
+      return 'Select at least one skill.'
+    }
+
+    if (!Number.isFinite(Number(form.duration)) ||
+        Number(form.duration) < 1) {
       return 'Enter a valid assessment duration.'
     }
 
-    if (tasks.length === 0) return 'Add at least one practical task.'
+    if (!Number.isInteger(Number(form.maxWarnings)) ||
+        Number(form.maxWarnings) < 1) {
+      return 'Enter a valid maximum warning count.'
+    }
+
+    if (tasks.length === 0) {
+      return 'Add at least one practical task.'
+    }
 
     for (let index = 0; index < tasks.length; index++) {
       const task = tasks[index]
@@ -126,8 +131,13 @@ function FacultyDashboard() {
         return `Enter the expected answer or reference solution for task ${index + 1}.`
       }
 
-      if (!Number(task.marks) || Number(task.marks) < 1) {
+      if (!Number.isFinite(Number(task.marks)) ||
+          Number(task.marks) < 1) {
         return `Enter valid marks for practical task ${index + 1}.`
+      }
+
+      if (!form.skills.includes(task.skill)) {
+        return `Select ${task.skill} in the assessment skills before assigning it to a task.`
       }
     }
 
@@ -166,6 +176,7 @@ function FacultyDashboard() {
     }
 
     setAssessments(previous => [newAssessment, ...previous])
+
     setMessage(
       status === 'Published'
         ? 'Assessment published. Its shareable link is available in the assessment list.'
@@ -183,7 +194,9 @@ function FacultyDashboard() {
       await navigator.clipboard.writeText(link)
       setMessage('Assessment link copied.')
     } catch {
-      setMessage('Could not copy automatically. Select and copy the link manually.')
+      setMessage(
+        'Could not copy automatically. Select and copy the link manually.'
+      )
     }
   }
 
@@ -191,6 +204,7 @@ function FacultyDashboard() {
     setAssessments(previous =>
       previous.filter(item => item.id !== assessmentId)
     )
+    setMessage('Assessment deleted.')
   }
 
   const navigation = [
@@ -211,6 +225,7 @@ function FacultyDashboard() {
           color: var(--text-primary, #f5f3ff);
           font-family: Inter, Arial, sans-serif;
         }
+
         .faculty-sidebar {
           width: 245px;
           flex-shrink: 0;
@@ -219,22 +234,29 @@ function FacultyDashboard() {
           background: var(--surface, #242735);
           border-right: 1px solid var(--border, #34384a);
         }
+
         .faculty-brand {
           font-size: 23px;
           font-weight: 800;
           letter-spacing: 1px;
           margin: 0 0 5px;
         }
-        .faculty-brand span { color: var(--primary, #a78bfa); }
+
+        .faculty-brand span {
+          color: var(--primary, #a78bfa);
+        }
+
         .faculty-subtitle {
           color: var(--text-muted, #9a96ac);
           font-size: 12px;
           margin-bottom: 38px;
         }
+
         .faculty-nav {
           display: grid;
           gap: 9px;
         }
+
         .faculty-nav button {
           width: 100%;
           text-align: left;
@@ -246,16 +268,19 @@ function FacultyDashboard() {
           cursor: pointer;
           font-size: 14px;
         }
+
         .faculty-nav button.active,
         .faculty-nav button:hover {
           background: var(--surface-soft, #1e2230);
           color: var(--primary, #a78bfa);
         }
+
         .faculty-main {
           flex: 1;
           min-width: 0;
           padding: 34px;
         }
+
         .faculty-header {
           display: flex;
           justify-content: space-between;
@@ -264,14 +289,17 @@ function FacultyDashboard() {
           flex-wrap: wrap;
           margin-bottom: 28px;
         }
+
         .faculty-header h1 {
           margin: 0 0 7px;
           font-size: 27px;
         }
+
         .faculty-muted {
           color: var(--text-muted, #9a96ac);
           font-size: 14px;
         }
+
         .faculty-btn {
           border: 0;
           border-radius: 9px;
@@ -281,38 +309,45 @@ function FacultyDashboard() {
           font-weight: 700;
           cursor: pointer;
         }
+
         .faculty-btn.secondary {
           background: var(--surface-hover, #303548);
           color: var(--text-primary, #f5f3ff);
           border: 1px solid var(--border, #34384a);
         }
+
         .faculty-btn.danger {
           background: transparent;
           border: 1px solid #f87171;
           color: #f87171;
         }
+
         .faculty-grid {
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
           gap: 17px;
           margin-bottom: 28px;
         }
+
         .faculty-card {
           background: var(--surface, #242735);
           border: 1px solid var(--border, #34384a);
           border-radius: 13px;
           padding: 21px;
         }
+
         .faculty-card h3 {
           margin: 0 0 13px;
           font-size: 14px;
           color: var(--text-secondary, #d0ccdf);
         }
+
         .faculty-number {
           font-size: 29px;
           font-weight: 800;
           color: var(--secondary, #5eead4);
         }
+
         .faculty-section {
           background: var(--surface, #242735);
           border: 1px solid var(--border, #34384a);
@@ -320,19 +355,23 @@ function FacultyDashboard() {
           padding: 23px;
           margin-bottom: 20px;
         }
+
         .faculty-section h2 {
           font-size: 19px;
           margin: 0 0 18px;
         }
+
         .faculty-section h3 {
           font-size: 16px;
           margin: 0 0 16px;
         }
+
         .faculty-form-grid {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 17px;
         }
+
         .faculty-field {
           display: flex;
           flex-direction: column;
@@ -340,12 +379,17 @@ function FacultyDashboard() {
           margin-bottom: 17px;
           min-width: 0;
         }
-        .faculty-field.full { grid-column: 1 / -1; }
+
+        .faculty-field.full {
+          grid-column: 1 / -1;
+        }
+
         .faculty-field label {
           font-size: 13px;
           font-weight: 650;
           color: var(--text-secondary, #d0ccdf);
         }
+
         .faculty-field input,
         .faculty-field select,
         .faculty-field textarea {
@@ -359,22 +403,26 @@ function FacultyDashboard() {
           font: inherit;
           font-size: 14px;
         }
+
         .faculty-field textarea {
           min-height: 100px;
           resize: vertical;
           line-height: 1.5;
         }
+
         .faculty-field input:focus,
         .faculty-field select:focus,
         .faculty-field textarea:focus {
           outline: 2px solid var(--primary, #a78bfa);
           outline-offset: 1px;
         }
+
         .faculty-skill-list {
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
           gap: 11px;
         }
+
         .faculty-skill-option {
           display: flex;
           gap: 9px;
@@ -382,6 +430,11 @@ function FacultyDashboard() {
           font-size: 13px;
           color: var(--text-secondary, #d0ccdf);
         }
+
+        .faculty-skill-option input {
+          width: auto;
+        }
+
         .faculty-task {
           border: 1px solid var(--border, #34384a);
           background: var(--surface-soft, #1e2230);
@@ -389,6 +442,7 @@ function FacultyDashboard() {
           padding: 20px;
           margin-bottom: 18px;
         }
+
         .faculty-task-top {
           display: flex;
           justify-content: space-between;
@@ -396,7 +450,11 @@ function FacultyDashboard() {
           align-items: center;
           margin-bottom: 18px;
         }
-        .faculty-task-top h3 { margin: 0; }
+
+        .faculty-task-top h3 {
+          margin: 0;
+        }
+
         .faculty-note {
           border-left: 3px solid var(--secondary, #5eead4);
           padding: 11px 14px;
@@ -406,6 +464,7 @@ function FacultyDashboard() {
           line-height: 1.6;
           margin-bottom: 18px;
         }
+
         .faculty-message {
           padding: 13px 15px;
           border-radius: 9px;
@@ -415,12 +474,17 @@ function FacultyDashboard() {
           color: var(--secondary, #5eead4);
           font-size: 14px;
         }
-        .faculty-table-wrap { overflow-x: auto; }
+
+        .faculty-table-wrap {
+          overflow-x: auto;
+        }
+
         .faculty-table {
           width: 100%;
           border-collapse: collapse;
           min-width: 600px;
         }
+
         .faculty-table th,
         .faculty-table td {
           padding: 14px 12px;
@@ -429,10 +493,12 @@ function FacultyDashboard() {
           font-size: 13px;
           vertical-align: top;
         }
+
         .faculty-table th {
           color: var(--text-muted, #9a96ac);
           font-weight: 600;
         }
+
         .faculty-pill {
           display: inline-block;
           padding: 5px 9px;
@@ -441,6 +507,7 @@ function FacultyDashboard() {
           background: var(--surface-hover, #303548);
           color: var(--secondary, #5eead4);
         }
+
         .faculty-link {
           display: block;
           max-width: 260px;
@@ -448,19 +515,25 @@ function FacultyDashboard() {
           color: var(--secondary, #5eead4);
           margin: 8px 0;
         }
+
         .faculty-actions {
           display: flex;
           gap: 10px;
           flex-wrap: wrap;
           margin-top: 18px;
         }
+
         .faculty-empty {
           padding: 35px 15px;
           text-align: center;
           color: var(--text-muted, #9a96ac);
         }
+
         @media (max-width: 760px) {
-          .faculty-page { display: block; }
+          .faculty-page {
+            display: block;
+          }
+
           .faculty-sidebar {
             width: auto;
             min-height: auto;
@@ -468,21 +541,43 @@ function FacultyDashboard() {
             border-right: 0;
             border-bottom: 1px solid var(--border, #34384a);
           }
-          .faculty-subtitle { margin-bottom: 15px; }
+
+          .faculty-subtitle {
+            margin-bottom: 15px;
+          }
+
           .faculty-nav {
             display: flex;
             overflow-x: auto;
           }
-          .faculty-nav button { white-space: nowrap; width: auto; }
-          .faculty-main { padding: 20px 15px; }
-          .faculty-form-grid { grid-template-columns: 1fr; }
-          .faculty-field.full { grid-column: auto; }
+
+          .faculty-nav button {
+            white-space: nowrap;
+            width: auto;
+          }
+
+          .faculty-main {
+            padding: 20px 15px;
+          }
+
+          .faculty-form-grid {
+            grid-template-columns: 1fr;
+          }
+
+          .faculty-field.full {
+            grid-column: auto;
+          }
         }
       `}</style>
 
       <aside className="faculty-sidebar">
-        <div className="faculty-brand">SKILL<span>PROOF</span></div>
-        <div className="faculty-subtitle">Faculty Workspace</div>
+        <div className="faculty-brand">
+          SKILL<span>PROOF</span>
+        </div>
+
+        <div className="faculty-subtitle">
+          Faculty Workspace
+        </div>
 
         <nav className="faculty-nav">
           {navigation.map(item => (
@@ -503,7 +598,7 @@ function FacultyDashboard() {
 
       <main className="faculty-main">
         {message && (
-          <div className="faculty-message">
+          <div className="faculty-message" role="status">
             {message}
           </div>
         )}
@@ -517,6 +612,7 @@ function FacultyDashboard() {
                   Design hands-on tasks to evaluate actual skills.
                 </div>
               </div>
+
               <button
                 className="faculty-btn secondary"
                 onClick={resetBuilder}
@@ -538,8 +634,10 @@ function FacultyDashboard() {
                 <label>Assessment Title *</label>
                 <input
                   value={form.title}
-                  onChange={event => updateForm('title', event.target.value)}
-                  placeholder="Example: Python Practical Skills Assessment"
+                  onChange={event =>
+                    updateForm('title', event.target.value)
+                  }
+                  placeholder="Example: Programming Practical Assessment"
                 />
               </div>
 
@@ -556,6 +654,7 @@ function FacultyDashboard() {
 
               <div className="faculty-field">
                 <label>Select Skills *</label>
+
                 <div className="faculty-skill-list">
                   {SKILLS.map(skill => (
                     <label className="faculty-skill-option" key={skill}>
@@ -598,6 +697,7 @@ function FacultyDashboard() {
                     Add the tasks the candidate must actually perform.
                   </div>
                 </div>
+
                 <button className="faculty-btn" onClick={addTask}>
                   + Add Task
                 </button>
@@ -607,6 +707,7 @@ function FacultyDashboard() {
                 <div className="faculty-task" key={task.id}>
                   <div className="faculty-task-top">
                     <h3>Practical Task {index + 1}</h3>
+
                     <button
                       className="faculty-btn danger"
                       onClick={() => removeTask(task.id)}
@@ -625,7 +726,9 @@ function FacultyDashboard() {
                         }
                       >
                         {TASK_TYPES.map(type => (
-                          <option key={type} value={type}>{type}</option>
+                          <option key={type} value={type}>
+                            {type}
+                          </option>
                         ))}
                       </select>
                     </div>
@@ -639,7 +742,9 @@ function FacultyDashboard() {
                         }
                       >
                         {SKILLS.map(skill => (
-                          <option key={skill} value={skill}>{skill}</option>
+                          <option key={skill} value={skill}>
+                            {skill}
+                          </option>
                         ))}
                       </select>
                     </div>
@@ -653,7 +758,9 @@ function FacultyDashboard() {
                         }
                       >
                         {DIFFICULTIES.map(level => (
-                          <option key={level} value={level}>{level}</option>
+                          <option key={level} value={level}>
+                            {level}
+                          </option>
                         ))}
                       </select>
                     </div>
@@ -706,7 +813,9 @@ function FacultyDashboard() {
                     </div>
 
                     <div className="faculty-field full">
-                      <label>Expected Answer / Reference Solution *</label>
+                      <label>
+                        Expected Answer / Reference Solution *
+                      </label>
                       <textarea
                         value={task.expectedAnswer}
                         onChange={event =>
@@ -748,6 +857,7 @@ function FacultyDashboard() {
 
             <section className="faculty-section">
               <h2>Assessment Security</h2>
+
               <div className="faculty-note">
                 These are configuration choices for the future candidate
                 assessment workspace. They will only take effect after
@@ -760,7 +870,10 @@ function FacultyDashboard() {
                     type="checkbox"
                     checked={form.autoSubmitOnViolation}
                     onChange={event =>
-                      updateForm('autoSubmitOnViolation', event.target.checked)
+                      updateForm(
+                        'autoSubmitOnViolation',
+                        event.target.checked
+                      )
                     }
                   />
                   Automatically submit after the allowed warnings are exceeded
@@ -787,12 +900,14 @@ function FacultyDashboard() {
               >
                 Save Draft
               </button>
+
               <button
                 className="faculty-btn"
                 onClick={() => saveAssessment('Published')}
               >
                 Publish Assessment
               </button>
+
               <button
                 className="faculty-btn secondary"
                 onClick={resetBuilder}
@@ -810,12 +925,14 @@ function FacultyDashboard() {
                     ? 'Faculty Dashboard'
                     : activeTab}
                 </h1>
+
                 <div className="faculty-muted">
                   Create and manage practical skill assessments.
                 </div>
               </div>
 
-              {(activeTab === 'Overview' || activeTab === 'Assessments') && (
+              {(activeTab === 'Overview' ||
+                activeTab === 'Assessments') && (
                 <button
                   className="faculty-btn"
                   onClick={() => {
@@ -833,20 +950,29 @@ function FacultyDashboard() {
                 <div className="faculty-grid">
                   <div className="faculty-card">
                     <h3>Total Assessments</h3>
-                    <div className="faculty-number">{assessments.length}</div>
+                    <div className="faculty-number">
+                      {assessments.length}
+                    </div>
                   </div>
+
                   <div className="faculty-card">
                     <h3>Published Assessments</h3>
                     <div className="faculty-number">
-                      {assessments.filter(item => item.status === 'Published').length}
+                      {assessments.filter(
+                        item => item.status === 'Published'
+                      ).length}
                     </div>
                   </div>
+
                   <div className="faculty-card">
                     <h3>Draft Assessments</h3>
                     <div className="faculty-number">
-                      {assessments.filter(item => item.status === 'Draft').length}
+                      {assessments.filter(
+                        item => item.status === 'Draft'
+                      ).length}
                     </div>
                   </div>
+
                   <div className="faculty-card">
                     <h3>Practical Tasks Created</h3>
                     <div className="faculty-number">
@@ -860,15 +986,20 @@ function FacultyDashboard() {
 
                 <section className="faculty-section">
                   <h2>Welcome to SkillProof</h2>
+
                   <p className="faculty-muted">
                     Create practical assessments that evaluate what candidates
                     can actually do. Candidates will complete hands-on tasks,
                     and their submissions will be evaluated against your
                     reference solutions and marking criteria.
                   </p>
+
                   <button
                     className="faculty-btn"
-                    onClick={() => setShowBuilder(true)}
+                    onClick={() => {
+                      setMessage('')
+                      setShowBuilder(true)
+                    }}
                   >
                     Create Your First Assessment
                   </button>
@@ -899,6 +1030,7 @@ function FacultyDashboard() {
                           <th>Actions</th>
                         </tr>
                       </thead>
+
                       <tbody>
                         {assessments.map(item => (
                           <tr key={item.id}>
@@ -908,13 +1040,18 @@ function FacultyDashboard() {
                                 {item.createdAt}
                               </div>
                             </td>
+
                             <td>{item.skills.join(', ')}</td>
                             <td>{item.tasks.length}</td>
                             <td>{item.duration} min</td>
                             <td>{item.totalMarks}</td>
+
                             <td>
-                              <span className="faculty-pill">{item.status}</span>
+                              <span className="faculty-pill">
+                                {item.status}
+                              </span>
                             </td>
+
                             <td>
                               {item.link && (
                                 <>
@@ -926,6 +1063,7 @@ function FacultyDashboard() {
                                   >
                                     Open assessment link
                                   </a>
+
                                   <button
                                     className="faculty-btn secondary"
                                     onClick={() => copyLink(item.link)}
@@ -934,6 +1072,7 @@ function FacultyDashboard() {
                                   </button>
                                 </>
                               )}
+
                               <button
                                 className="faculty-btn danger"
                                 onClick={() => deleteAssessment(item.id)}
@@ -953,6 +1092,7 @@ function FacultyDashboard() {
             {activeTab === 'Submissions' && (
               <section className="faculty-section">
                 <h2>Candidate Submissions</h2>
+
                 <div className="faculty-empty">
                   Candidate submissions will appear here after the candidate
                   assessment workspace and backend are connected.
@@ -963,6 +1103,7 @@ function FacultyDashboard() {
             {activeTab === 'Results' && (
               <section className="faculty-section">
                 <h2>Assessment Results</h2>
+
                 <div className="faculty-empty">
                   Scores and candidate performance reports will appear here
                   after submission evaluation is implemented.
@@ -973,6 +1114,7 @@ function FacultyDashboard() {
             {activeTab === 'Profile' && (
               <section className="faculty-section">
                 <h2>Faculty Profile</h2>
+
                 <div className="faculty-empty">
                   Faculty profile details will be connected to authentication
                   and the backend.
