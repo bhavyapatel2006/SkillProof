@@ -1,9 +1,11 @@
 
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
 
 function RegisterPage() {
+  const navigate = useNavigate()
+
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [role, setRole] = useState('student')
@@ -12,12 +14,10 @@ function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [agreeToTerms, setAgreeToTerms] = useState(false)
   const [error, setError] = useState('')
-  const [message, setMessage] = useState('')
 
   const handleSubmit = (event) => {
     event.preventDefault()
     setError('')
-    setMessage('')
 
     if (!fullName.trim() || !email.trim() || !password || !confirmPassword) {
       setError('Please complete all required fields.')
@@ -44,13 +44,18 @@ function RegisterPage() {
       return
     }
 
-    // Save the selected role temporarily for the frontend demo.
-    // Real account registration will be connected to the backend later.
+    // Temporary frontend demonstration data.
+    // Real account creation and authentication require the backend.
     sessionStorage.setItem('skillproof-selected-role', role)
+    sessionStorage.setItem('skillproof-user-name', fullName.trim())
+    sessionStorage.setItem('skillproof-user-email', email.trim())
 
-    setMessage(
-      'Your details are valid. Account creation will be connected when the backend is ready.'
-    )
+    // Redirect according to the selected role.
+    if (role === 'faculty') {
+      navigate('/faculty/dashboard')
+    } else {
+      navigate('/student/dashboard')
+    }
   }
 
   return (
@@ -72,7 +77,6 @@ function RegisterPage() {
               onChange={(event) => {
                 setFullName(event.target.value)
                 setError('')
-                setMessage('')
               }}
               autoComplete="name"
               required
@@ -89,7 +93,6 @@ function RegisterPage() {
               onChange={(event) => {
                 setEmail(event.target.value)
                 setError('')
-                setMessage('')
               }}
               autoComplete="email"
               required
@@ -120,11 +123,11 @@ function RegisterPage() {
                 onChange={(event) => {
                   setPassword(event.target.value)
                   setError('')
-                  setMessage('')
                 }}
                 autoComplete="new-password"
                 required
               />
+
               <button
                 type="button"
                 className="password-toggle"
@@ -148,7 +151,6 @@ function RegisterPage() {
               onChange={(event) => {
                 setConfirmPassword(event.target.value)
                 setError('')
-                setMessage('')
               }}
               autoComplete="new-password"
               required
@@ -170,12 +172,6 @@ function RegisterPage() {
           {error && (
             <p className="auth-error" role="alert">
               {error}
-            </p>
-          )}
-
-          {message && (
-            <p className="auth-success" role="status">
-              {message}
             </p>
           )}
 

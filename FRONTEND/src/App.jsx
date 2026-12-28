@@ -15,9 +15,9 @@ import FacultyDashboard from './features/dashboards/faculty/pages/FacultyDashboa
 // Practical Workspaces
 import ProgrammingWorkspace from './features/workspaces/programming/ProgrammingWorkspace'
 import WebDevelopmentWorkspace from './features/workspaces/web-development/WebDevelopmentWorkspace'
+import DataAnalysisWorkspace from './features/workspaces/data-analysis/DataAnalysisWorkspace'
 import CandidateAssessmentWorkspace from './features/workspaces/CandidateAssessmentWorkspace'
 
-// Application Routes
 function App() {
   return (
     <Routes>
@@ -40,19 +40,25 @@ function App() {
         element={<FacultyDashboard />}
       />
 
-      {/* Individual Programming Workspace */}
+      {/* Programming Workspace */}
       <Route
         path="/workspace/programming"
         element={<ProgrammingWorkspace />}
       />
 
-      {/* Individual Web Development Workspace */}
+      {/* Web Development Workspace */}
       <Route
         path="/workspace/web-development"
         element={<WebDevelopmentWorkspace />}
       />
 
-      {/* Complete Candidate Assessment Workspace */}
+      {/* Data Analysis Workspace */}
+      <Route
+        path="/workspace/data-analysis"
+        element={<DataAnalysisWorkspace />}
+      />
+
+      {/* Candidate Assessment Workspace */}
       <Route
         path="/assessment/demo"
         element={<CandidateAssessmentWorkspace />}
