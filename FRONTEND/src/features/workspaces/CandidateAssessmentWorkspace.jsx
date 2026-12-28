@@ -1,7 +1,12 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+
 import ProgrammingWorkspace from './programming/ProgrammingWorkspace'
+import WebDevelopmentWorkspace from './web-development/WebDevelopmentWorkspace'
+import DataAnalysisWorkspace from './data-analysis/DataAnalysisWorkspace'
+
+const ASSESSMENT_DURATION = 75 * 60
 
 const sampleTasks = [
   {
@@ -22,38 +27,68 @@ const sampleTasks = [
     difficulty: 'Medium',
     duration: '25 minutes',
     instructions:
-      'Create a simple responsive profile card using HTML, CSS and JavaScript. Include a heading, description and interactive button.',
+      'Create a responsive profile card using HTML, CSS and JavaScript. Include a heading, description and an interactive button.',
   },
   {
     id: 3,
-    title: 'Cybersecurity Challenge',
-    skill: 'Cybersecurity',
-    type: 'cybersecurity',
-    difficulty: 'Medium',
-    duration: '20 minutes',
-    instructions:
-      'Inspect the provided sample security logs, identify suspicious activity and explain your findings.',
-  },
-  {
-    id: 4,
     title: 'Data Analysis Challenge',
     skill: 'Data Analysis',
     type: 'data-analysis',
     difficulty: 'Hard',
     duration: '30 minutes',
     instructions:
-      'Examine a sample dataset, identify patterns and explain the important findings.',
+      'Examine the provided dataset, identify patterns and explain important findings using suitable calculations.',
   },
 ]
 
 function CandidateAssessmentWorkspace() {
   const navigate = useNavigate()
-  const [tasks] = useState(sampleTasks)
+
   const [activeTaskIndex, setActiveTaskIndex] = useState(0)
   const [completedTasks, setCompletedTasks] = useState([])
   const [showInstructions, setShowInstructions] = useState(true)
+  const [remainingTime, setRemainingTime] = useState(
+    ASSESSMENT_DURATION
+  )
+  const [isFinished, setIsFinished] = useState(false)
+  const [timeExpired, setTimeExpired] = useState(false)
 
+  const tasks = sampleTasks
   const activeTask = tasks[activeTaskIndex]
+
+  useEffect(() => {
+    if (isFinished) return
+
+    const timer = setInterval(() => {
+      setRemainingTime((previous) => {
+        if (previous <= 1) {
+          clearInterval(timer)
+          setTimeExpired(true)
+          return 0
+        }
+
+        return previous - 1
+      })
+    }, 1000)
+
+    return () => clearInterval(timer)
+  }, [isFinished])
+
+  useEffect(() => {
+    if (timeExpired && !isFinished) {
+      setIsFinished(true)
+      alert('Assessment time has expired. Your frontend demonstration has ended.')
+    }
+  }, [timeExpired, isFinished])
+
+  const formatTime = (seconds) => {
+    const minutes = Math.floor(seconds / 60)
+    const remainingSeconds = seconds % 60
+
+    return `${String(minutes).padStart(2, '0')}:${String(
+      remainingSeconds
+    ).padStart(2, '0')}`
+  }
 
   const markTaskComplete = () => {
     setCompletedTasks((previous) =>
@@ -64,68 +99,58 @@ function CandidateAssessmentWorkspace() {
   }
 
   const goToTask = (index) => {
-    if (index >= 0 && index < tasks.length) {
+    if (
+      index >= 0 &&
+      index < tasks.length &&
+      !isFinished
+    ) {
       setActiveTaskIndex(index)
       setShowInstructions(true)
     }
   }
 
-  const renderWorkspace = () => {
-    switch (activeTask.type) {
-      case 'programming':
-        return <ProgrammingWorkspace />
+  const finishAssessment = () => {
+    if (isFinished) return
 
-      case 'web-development':
-        return (
-          <div className="assessment-placeholder">
-            <h2>Web Development Workspace</h2>
-            <p>
-              The shared HTML, CSS and JavaScript editor with live preview
-              will be connected here.
-            </p>
-          </div>
-        )
+    const confirmed = window.confirm(
+      'Are you sure you want to finish this assessment? You cannot continue after finishing.'
+    )
 
-      case 'cybersecurity':
-        return (
-          <div className="assessment-placeholder">
-            <h2>Cybersecurity Workspace</h2>
-            <p>
-              The simulated security terminal and log analysis environment
-              will be connected here.
-            </p>
-          </div>
-        )
+    if (confirmed) {
+      setIsFinished(true)
 
-      case 'data-analysis':
-        return (
-          <div className="assessment-placeholder">
-            <h2>Data Analysis Workspace</h2>
-            <p>
-              The dataset analysis environment will be connected here.
-            </p>
-          </div>
-        )
-
-      default:
-        return <p>Workspace not available for this task.</p>
+      alert(
+        `Assessment finished!\nTasks completed: ${completedTasks.length} / ${tasks.length}\n\nBackend submission and result calculation will be connected later.`
+      )
     }
   }
+
+  const progress = (completedTasks.length / tasks.length) * 100
 
   return (
     <main className="candidate-workspace">
       <header className="candidate-header">
         <div>
           <h1>SkillProof Assessment</h1>
-          <p>Complete your practical tasks in the assigned workspaces.</p>
+          <p>
+            Complete your assigned practical tasks in the available
+            workspaces.
+          </p>
         </div>
 
-        <button
-          className="candidate-exit-button"
-          onClick={() => navigate('/')}
-        >
-          Exit Workspace
-        </button>
+        <div>
+          <div className="candidate-timer">
+            <span>Time Remaining</span>
+            <strong>{formatTime(remainingTime)}</strong>
+          </div>
+
+          <button
+            className="candidate-exit-button"
+            onClick={() => navigate('/')}
+          >
+            Exit Workspace
+          </button>
+        </div>
       </header>
 
       <section className="candidate-overview">
@@ -139,9 +164,7 @@ function CandidateAssessmentWorkspace() {
         <div className="candidate-progress-track">
           <div
             className="candidate-progress-fill"
-            style={{
-              width: `${(completedTasks.length / tasks.length) * 100}%`,
-            }}
+            style={{ width: `${progress}%` }}
           />
         </div>
       </section>
@@ -152,11 +175,18 @@ function CandidateAssessmentWorkspace() {
             key={task.id}
             className={`candidate-task-button ${
               activeTaskIndex === index ? 'active' : ''
-            } ${completedTasks.includes(task.id) ? 'completed' : ''}`}
+            } ${
+              completedTasks.includes(task.id) ? 'completed' : ''
+            }`}
             onClick={() => goToTask(index)}
+            disabled={isFinished}
           >
             <span>Task {index + 1}</span>
-            <small>{completedTasks.includes(task.id) ? 'Completed' : task.skill}</small>
+            <small>
+              {completedTasks.includes(task.id)
+                ? 'Completed'
+                : task.skill}
+            </small>
           </button>
         ))}
       </nav>
@@ -166,9 +196,14 @@ function CandidateAssessmentWorkspace() {
           <span className="candidate-label">
             {activeTask.skill} · {activeTask.difficulty}
           </span>
+
           <h2>{activeTask.title}</h2>
+
           <p>{activeTask.instructions}</p>
-          <small>Suggested duration: {activeTask.duration}</small>
+
+          <small>
+            Suggested duration: {activeTask.duration}
+          </small>
         </div>
 
         <button
@@ -192,14 +227,24 @@ function CandidateAssessmentWorkspace() {
           <span>{activeTask.skill}</span>
         </div>
 
-        {renderWorkspace()}
+        <div style={{ display: activeTask.type === 'programming' ? 'block' : 'none' }}>
+          <ProgrammingWorkspace />
+        </div>
+
+        <div style={{ display: activeTask.type === 'web-development' ? 'block' : 'none' }}>
+          <WebDevelopmentWorkspace />
+        </div>
+
+        <div style={{ display: activeTask.type === 'data-analysis' ? 'block' : 'none' }}>
+          <DataAnalysisWorkspace />
+        </div>
       </section>
 
       <footer className="candidate-footer">
         <button
           className="candidate-secondary-button"
           onClick={() => goToTask(activeTaskIndex - 1)}
-          disabled={activeTaskIndex === 0}
+          disabled={activeTaskIndex === 0 || isFinished}
         >
           Previous Task
         </button>
@@ -207,28 +252,41 @@ function CandidateAssessmentWorkspace() {
         <button
           className="candidate-complete-button"
           onClick={markTaskComplete}
+          disabled={isFinished}
         >
-          Mark Task Complete
+          {completedTasks.includes(activeTask.id)
+            ? 'Task Completed'
+            : 'Mark Task Complete'}
         </button>
 
         {activeTaskIndex < tasks.length - 1 ? (
           <button
             className="candidate-next-button"
             onClick={() => goToTask(activeTaskIndex + 1)}
+            disabled={isFinished}
           >
             Next Task
           </button>
         ) : (
           <button
             className="candidate-next-button"
-            onClick={() =>
-              alert('Frontend demonstration: backend submission is not connected yet.')
-            }
+            onClick={finishAssessment}
+            disabled={isFinished}
           >
-            Finish Assessment
+            {isFinished ? 'Assessment Finished' : 'Finish Assessment'}
           </button>
         )}
       </footer>
+
+      {isFinished && (
+        <div className="candidate-instructions">
+          <strong>Assessment Finished</strong>
+          <p>
+            You completed {completedTasks.length} out of {tasks.length} tasks.
+            Your actual results will be available after backend integration.
+          </p>
+        </div>
+      )}
     </main>
   )
 }
