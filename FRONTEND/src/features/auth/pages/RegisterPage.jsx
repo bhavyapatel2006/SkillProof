@@ -14,17 +14,23 @@ function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [agreeToTerms, setAgreeToTerms] = useState(false)
   const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
     setError('')
 
-    if (!fullName.trim() || !email.trim() || !password || !confirmPassword) {
+    if (
+      !fullName.trim() ||
+      !email.trim() ||
+      !password ||
+      !confirmPassword
+    ) {
       setError('Please complete all required fields.')
       return
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setError('Please enter a valid email address.')
       return
     }
@@ -44,17 +50,62 @@ function RegisterPage() {
       return
     }
 
-    // Temporary frontend demonstration data.
-    // Real account creation and authentication require the backend.
-    sessionStorage.setItem('skillproof-selected-role', role)
-    sessionStorage.setItem('skillproof-user-name', fullName.trim())
-    sessionStorage.setItem('skillproof-user-email', email.trim())
+    setIsSubmitting(true)
 
-    // Redirect according to the selected role.
-    if (role === 'faculty') {
-      navigate('/faculty/dashboard')
-    } else {
-      navigate('/student/dashboard')
+    try {
+      const response = await fetch(
+        'http://localhost:5000/api/v1/auth/register',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            name: fullName.trim(),
+            email: email.trim().toLowerCase(),
+            password,
+            role,
+          }),
+        }
+      )
+
+      const data = await response.json().catch(() => ({}))
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || 'Registration failed. Please try again.'
+        )
+      }
+
+      if (!data.token || !data.user) {
+        throw new Error('Registration response was incomplete.')
+      }
+
+      // Clear any previous remembered login.
+      localStorage.removeItem('skillproof-token')
+      localStorage.removeItem('skillproof-user')
+
+      // Store the new authenticated session.
+      sessionStorage.setItem('skillproof-token', data.token)
+      sessionStorage.setItem('skillproof-user', JSON.stringify(data.user))
+      sessionStorage.setItem('skillproof-selected-role', data.user.role)
+      sessionStorage.setItem('skillproof-user-name', data.user.name)
+      sessionStorage.setItem('skillproof-user-email', data.user.email)
+
+      // Redirect using the role returned by the backend.
+      if (data.user.role === 'faculty') {
+        navigate('/faculty/dashboard')
+      } else {
+        navigate('/student/dashboard')
+      }
+    } catch (error) {
+      console.error('Registration error:', error)
+      setError(
+        error.message ||
+        'Unable to connect to the server. Please check whether the backend is running.'
+      )
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -114,6 +165,7 @@ function RegisterPage() {
 
           <div className="form-group">
             <label htmlFor="register-password">Password</label>
+
             <div className="password-input-wrapper">
               <input
                 id="register-password"
@@ -125,6 +177,7 @@ function RegisterPage() {
                   setError('')
                 }}
                 autoComplete="new-password"
+                minLength={8}
                 required
               />
 
@@ -143,6 +196,7 @@ function RegisterPage() {
             <label htmlFor="register-confirm-password">
               Confirm Password
             </label>
+
             <input
               id="register-confirm-password"
               type={showPassword ? 'text' : 'password'}
@@ -175,8 +229,12 @@ function RegisterPage() {
             </p>
           )}
 
-          <button type="submit" className="auth-submit-btn">
-            Create Account
+          <button
+            type="submit"
+            className="auth-submit-btn"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? 'Creating Account...' : 'Create Account'}
           </button>
         </form>
 

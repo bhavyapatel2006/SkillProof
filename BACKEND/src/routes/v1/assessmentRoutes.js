@@ -5,7 +5,16 @@ const {
   createAssessment,
   getMyAssessments,
   getAssessmentById,
+  getAssessmentAttempts,
 } = require('../../controllers/assessmentController')
+
+const {
+  evaluateAttempt,
+} = require('../../controllers/evaluationController')
+
+const {
+  getAttemptViolations,
+} = require('../../controllers/violationController')
 
 const {
   protect,
@@ -14,14 +23,29 @@ const {
 
 const router = express.Router()
 
-// Protect all assessment routes
+// All assessment routes require faculty authentication
 router.use(protect, authorize('faculty'))
 
-// Create assessment
+// Create a new assessment
 router.post('/', createAssessment)
 
-// Get assessments created by logged-in faculty
+// Get all assessments created by the logged-in faculty
 router.get('/my', getMyAssessments)
+
+// Get all student attempts for a particular assessment
+router.get('/:id/attempts', getAssessmentAttempts)
+
+// Evaluate an individual student's attempt
+router.put(
+  '/:assessmentId/attempts/:attemptId/evaluate',
+  evaluateAttempt
+)
+
+// Retrieve security violations for a candidate attempt
+router.get(
+  '/:assessmentId/attempts/:attemptId/violations',
+  getAttemptViolations
+)
 
 // Get a particular assessment
 router.get('/:id', getAssessmentById)
